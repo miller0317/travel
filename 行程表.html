@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>沖繩五日遊記</title>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #8B0000; /* 深紅色 */
+            --secondary-color: #fdfbf0; /* 米色背景 */
+            --text-color: #333;
+            --light-text: #777;
+            --gold-accent: #cfa052;
+            --card-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --bottom-bar-height: 70px;
+        }
+
+        body {
+            font-family: 'Noto Serif TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            padding-bottom: var(--bottom-bar-height); /* 預留底部空間 */
+            /* 加入細微的背景紋理 */
+            background-image: radial-gradient(#e8e4d9 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* --- Header Section --- */
+        .app-header {
+            padding: 20px 20px 0 20px;
+            position: relative;
+        }
+
+        .header-date {
+            font-size: 0.9rem;
+            color: var(--light-text);
+            letter-spacing: 1px;
+        }
+
+        .header-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-top: 5px;
+        }
+
+        .header-time-loc {
+            flex: 1;
+        }
+
+        .header-time {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            line-height: 1;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; /* 時間用無襯線體較清晰 */
+        }
+
+        .header-location {
+            font-size: 1.5rem;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .location-sub {
+            font-size: 0.9rem;
+            color: var(--light-text);
+            margin-left: 25px;
+        }
+
+        .weather-box {
+            background: white;
+            border: 1px solid #eee;
+            padding: 10px 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            min-width: 60px;
+        }
+        .weather-icon { font-size: 1.8rem; display: block; margin-bottom: 5px; }
+        .weather-temp { font-size: 1.1rem; font-weight: bold; color: var(--text-color); }
+
+        /* --- Day Navigator --- */
+        .day-nav-container {
+            margin-top: 25px;
+            overflow-x: auto;
+            white-space: nowrap;
+            padding: 10px 20px;
+            -webkit-overflow-scrolling: touch; /* iOS 滑動優化 */
+            scrollbar-width: none; /* Firefox 隱藏捲軸 */
+        }
+        .day-nav-container::-webkit-scrollbar { display: none; /* Chrome/Safari 隱藏捲軸 */ }
+
+        .day-nav-item {
+            display: inline-block;
+            width: 70px;
+            height: 70px;
+            background: white;
+            border: 1px solid #eee;
+            margin-right: 12px;
+            text-align: center;
+            padding-top: 12px;
+            box-sizing: border-box;
+            color: var(--light-text);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .day-nav-item.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 10px rgba(139, 0, 0, 0.3);
+        }
+
+        .day-num {
+            display: block;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* --- Timeline & Itinerary List --- */
+        .timeline-container {
+            padding: 10px 20px;
+            position: relative;
+        }
+
+        /* 垂直時間軸線 */
+        .timeline-line {
+            position: absolute;
+            left: 38px; /* 調整線的位置 */
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: var(--primary-color);
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        .itinerary-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .itinerary-item {
+            position: relative;
+            margin-bottom: 25px;
+            padding-left: 35px; /* 留位子給時間軸和圓點 */
+            /* 關鍵：為了讓長按拖曳不卡手，需要設置 touch-action */
+            touch-action: pan-y; 
+        }
+        
+        /* 時間軸圓點 */
+        .itinerary-item::before {
+            content: '';
+            position: absolute;
+            left: 14px; /* 圓點中心對齊線 */
+            top: 20px;
+            width: 10px;
+            height: 10px;
+            background-color: var(--primary-color);
+            border-radius: 50%;
+            z-index: 1;
+        }
+
+        .item-card {
+            background: white;
+            border-radius: 4px;
+            padding: 15px;
+            box-shadow: var(--card-shadow);
+            border-left: 3px solid var(--primary-color);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .itinerary-item.sortable-ghost .item-card {
+            opacity: 0.6;
+            background-color: #f9f9f9;
+            box-shadow: none;
+        }
+        .itinerary-item.sortable-drag .item-card {
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            transform: scale(1.02);
+            z-index: 10;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .item-time {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-color);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .item-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background-color: #f0f0f0;
+            color: var(--light-text);
+            font-size: 0.75rem;
+            border-radius: 2px;
+            margin-left: 10px;
+        }
+        
+        .item-cost {
+            font-weight: bold;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .item-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--text-color);
+        }
+
+        .item-notes {
+            font-size: 0.9rem;
+            color: var(--light-text);
+            margin-bottom: 8px;
+        }
+
+        .item-map-link {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--gold-accent);
+            text-decoration: none;
+        }
+        .item-map-link span { margin-right: 5px; font-size: 1rem;}
+
+
+        /* --- Bottom Fixed Bar --- */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--bottom-bar-height);
+            background: white;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 100;
+        }
+
+        .total-expense-label {
+            font-size: 0.8rem;
+            color: var(--light-text);
+            letter-spacing: 1px;
+            margin-bottom: 3px;
+        }
+        
+        .total-expense-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* --- Floating Action Button (FAB) - Adjusted position --- */
+        .fab-add {
+            width: 55px;
+            height: 55px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            box-shadow: 0 4px 12px rgba(139, 0, 0, 0.4);
+            cursor: pointer;
+            border: none; /* 移除按鈕預設邊框 */
+            padding: 0; /* 移除內距 */
+            font-family: sans-serif; /* 讓 + 號居中更好看 */
+            font-weight: 300;
+        }
+        .fab-add:active { transform: scale(0.95); }
+
+        /* --- Edit Modal (保持原有樣式，稍作調整以配合主題) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 300;
+            display: none;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: #fdfbf0; /* 配合背景色 */
+            width: 100%;
+            border-radius: 20px 20px 0 0;
+            padding: 25px;
+            box-sizing: border-box;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .modal-header { font-size: 1.2rem; font-weight: bold; margin-bottom: 20px; text-align: center; color: var(--text-color); }
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 500; color: var(--light-text); font-size: 0.9rem; }
+        .form-input, .form-select, .form-textarea {
+            width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 0; /* 方形邊框 */
+            box-sizing: border-box; font-size: 1rem; font-family: inherit; background: white;
+        }
+        .form-textarea { resize: vertical; height: 80px; }
+        .map-input-group { display: flex; gap: 10px; }
+        .btn-map-view {
+            padding: 0 15px; background: #eef6fc; color: var(--primary-color); border: none;
+            border-radius: 0; cursor: pointer; display: flex; align-items: center;
+            justify-content: center; text-decoration: none;
+        }
+        .modal-actions { display: flex; gap: 15px; margin-top: 25px; }
+        .btn { flex: 1; padding: 15px; border: none; border-radius: 0; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        .btn-save { background-color: var(--primary-color); color: white; }
+        .btn-cancel { background-color: #eee; color: #333; }
+        .btn-delete { background-color: white; color: var(--primary-color); margin-top: 10px; width: 100%; border: 1px solid var(--primary-color);}
+
+    </style>
+</head>
+<body>
+
+    <div class="app-header">
+        <div class="header-date">2025.01.15 (三)</div>
+        <div class="header-main">
+            <div class="header-time-loc">
+                <div class="header-time" id="clock">--:--</div>
+                <div class="header-location">
+                    <span>🌺 沖繩, 日本</span>
+                </div>
+                <div class="location-sub">Okinawa</div>
+            </div>
+            <div class="weather-box">
+                <span class="weather-icon">🌤️</span>
+                <div class="weather-temp">18°</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="day-nav-container" id="day-nav">
+        </div>
+
+    <div class="timeline-container">
+        <div class="timeline-line"></div> <ul class="itinerary-list" id="current-day-list">
+            </ul>
+    </div>
+
+    <div class="bottom-bar">
+        <div class="total-expense-container">
+            <div class="total-expense-label">TOTAL EXPENSE</div>
+            <div class="total-expense-value">¥ <span id="grand-total">0</span></div>
+        </div>
+        <button class="fab-add" onclick="openEditModal(null, null)">+</button>
+    </div>
+
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">編輯行程</div>
+            <div class="form-group">
+                <label class="form-label">時間</label>
+                <input type="time" class="form-input" id="edit-time">
+            </div>
+            <div class="form-group">
+                <label class="form-label">行程標題</label>
+                <input type="text" class="form-input" id="edit-title" placeholder="例如：吃拉麵">
+            </div>
+             <div class="form-group">
+                <label class="form-label">分類</label>
+                <select class="form-select" id="edit-category">
+                    <option value="景點">請選擇分類</option>
+                    <option value="景點">🏞️ 景點</option>
+                    <option value="美食">🍜 美食</option>
+                    <option value="逛街">🛍️ 逛街</option>
+                    <option value="交通">🚗 交通</option>
+                    <option value="住宿">🛌 住宿</option>
+                    <option value="彈性">✨ 彈性/其他</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">花費 (日幣)</label>
+                <input type="number" class="form-input" id="edit-cost" placeholder="0" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Google Map 連結</label>
+                <div class="map-input-group">
+                    <input type="text" class="form-input" id="edit-map" placeholder="貼上 Google Maps 網址">
+                    <a href="#" target="_blank" class="btn-map-view" id="btn-view-map">查看</a>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">筆記 / 小標題 📝</label>
+                <textarea class="form-textarea" id="edit-notes" placeholder="例如：統聯客運、必吃菜單..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn btn-save" onclick="saveItineraryItem()">儲存</button>
+            </div>
+             <button class="btn btn-delete" id="btn-delete-item" onclick="deleteCurrentItem()" style="display:none;">刪除此行程</button>
+        </div>
+    </div>
+
+
+<script>
+    // ===========================
+    // 1. 資料結構 (Data Structure) - 使用原始沖繩資料
+    // ===========================
+    let itineraryData = [
+        {
+            dayTitle: "Day 1", dayDate: "1/15", items: [
+                { id: 101, time: "11:30", title: "抵達那霸機場 & 取車", category: "交通", cost: 15000, notes: "OTS 租車 (預約號 #12345)", mapLink: "https://goo.gl/maps/example" },
+                { id: 102, time: "12:30", title: "午餐：泊港漁市場", category: "美食", cost: 3000, notes: "必吃現切生魚片、焗烤龍蝦", mapLink: "" },
+                { id: 103, time: "14:30", title: "瀨長島 Umikaji Terrace", category: "景點", cost: 0, notes: "純白建築，看飛機起降絕佳點", mapLink: "" },
+                { id: 104, time: "15:30", title: "下午茶：幸福鬆餅", category: "美食", cost: 2500, notes: "需提前預約，口感蓬鬆", mapLink: "" },
+                { id: 106, time: "20:30", title: "入住恩納村飯店", category: "住宿", cost: 12000, notes: "海景房", mapLink: "" }
+            ]
+        },
+        {
+            dayTitle: "Day 2", dayDate: "1/16", items: [
+                { id: 201, time: "09:30", title: "美麗海水族館", category: "景點", cost: 4360, notes: "黑潮之海餵食秀必看", mapLink: "" },
+                { id: 202, time: "12:30", title: "午餐：百年古家 大家", category: "美食", cost: 5000, notes: "阿古豬薑汁燒肉定食", mapLink: "" },
+                { id: 203, time: "15:00", title: "古宇利島兜風", category: "景點", cost: 1500, notes: "跨海大橋、蝦蝦飯餐車", mapLink: "" },
+                { id: 204, time: "19:00", title: "晚餐：燒肉 琉球之牛", category: "美食", cost: 18000, notes: "頂級和牛，務必訂位", mapLink: "" }
+            ]
+        },
+        {
+            dayTitle: "Day 3", dayDate: "1/17", items: [
+                { id: 301, time: "08:30", title: "季節限定：賞鯨行程", category: "景點", cost: 9000, notes: "冬季限定，記得吃暈船藥", mapLink: "" },
+                { id: 302, time: "12:30", title: "港川外人住宅街", category: "美食", cost: 4300, notes: "oHacorte 水果塔、文青小店", mapLink: "" },
+                { id: 305, time: "19:00", title: "晚餐：暖暮拉麵", category: "美食", cost: 1800, notes: "那霸著名豚骨拉麵", mapLink: "" }
+            ]
+        },
+         {
+            dayTitle: "Day 4", dayDate: "1/18", items: [
+                { id: 401, time: "10:00", title: "波上宮參拜", category: "景點", cost: 500, notes: "懸崖上的神社，買御守", mapLink: "" },
+                { id: 402, time: "12:00", title: "午餐：傑克牛排館", category: "美食", cost: 4000, notes: "復古美式風格 No.1 Tenderloin", mapLink: "" },
+                { id: 404, time: "15:30", title: "國際通大採購", category: "逛街", cost: 10000, notes: "伴手禮：紅芋塔、雪鹽餅", mapLink: "" }
+            ]
+        },
+        {
+            dayTitle: "Day 5", dayDate: "1/19", items: [
+                { id: 501, time: "08:30", title: "早餐：豬肉蛋飯糰", category: "美食", cost: 1200, notes: "炸蝦明太子口味", mapLink: "" },
+                { id: 504, time: "14:00", title: "還車 & 前往機場", category: "交通", cost: 0, notes: "記得加滿油", mapLink: "" },
+                { id: 505, time: "16:00", title: "搭機返程", category: "交通", cost: 0, notes: "再見沖繩！", mapLink: "" }
+            ]
+        }
+    ];
+
+    let activeDayIndex = 0; // 目前顯示的天數索引
+
+    // ===========================
+    // 2. 初始化與渲染 (Init & Render)
+    // ===========================
+    function initApp() {
+        startClock();
+        renderDayNav();
+        renderCurrentDayTimeline();
+        updateGrandTotal();
+    }
+
+    // 渲染天數導航欄
+    function renderDayNav() {
+        const navContainer = document.getElementById('day-nav');
+        navContainer.innerHTML = '';
+        itineraryData.forEach((day, index) => {
+            const navItem = document.createElement('div');
+            navItem.className = `day-nav-item ${index === activeDayIndex ? 'active' : ''}`;
+            navItem.innerHTML = `
+                <div>${day.dayTitle}</div>
+                <div class="day-num">${day.dayDate}</div>
+            `;
+            navItem.onclick = () => {
+                activeDayIndex = index;
+                renderDayNav(); // 更新選中狀態
+                renderCurrentDayTimeline(); // 重新渲染該天行程
+            };
+            navContainer.appendChild(navItem);
+        });
+    }
+
+    // 渲染目前選中天數的行程
+    function renderCurrentDayTimeline() {
+        const listContainer = document.getElementById('current-day-list');
+        listContainer.innerHTML = ''; // 清空
+
+        const currentDayData = itineraryData[activeDayIndex];
+
+        currentDayData.items.forEach(item => {
+            const itemLi = buildItemCard(item);
+            listContainer.appendChild(itemLi);
+        });
+
+        // --- 啟用 SortableJS ---
+        // 每次重新渲染 list 都需要重新初始化 Sortable
+        if (listContainer._sortable) listContainer._sortable.destroy();
+        
+        new Sortable(listContainer, {
+            animation: 150,
+            handle: '.itinerary-item', // 整個區域皆可拖曳
+            delay: 200, // *** 長按 200ms ***
+            delayOnTouchOnly: true,
+            touchStartThreshold: 5,
+            ghostClass: 'sortable-ghost',
+            dragClass: 'sortable-drag',
+            onEnd: function (evt) {
+                // 更新資料結構順序
+                const movedItem = itineraryData[activeDayIndex].items.splice(evt.oldIndex, 1)[0];
+                itineraryData[activeDayIndex].items.splice(evt.newIndex, 0, movedItem);
+            }
+        });
+    }
+
+    // 建立單個行程卡片的 HTML
+    function buildItemCard(item) {
+        const li = document.createElement('li');
+        li.className = 'itinerary-item';
+        li.dataset.itemId = item.id;
+        
+        // 點擊卡片本身開啟編輯
+        li.onclick = (e) => {
+             // 避免點擊到地圖連結時也觸發編輯
+            if(e.target.closest('.item-map-link')) return;
+            openEditModal(item.id);
+        };
+
+        const hasCost = item.cost > 0;
+        const hasNotes = item.notes && item.notes.trim() !== "";
+        const hasMap = item.mapLink && item.mapLink.trim() !== "";
+
+        li.innerHTML = `
+            <div class="item-card">
+                <div class="item-header">
+                    <div class="item-time-wrap">
+                        <span class="item-time">${item.time}</span>
+                        <span class="item-tag">${item.category}</span>
+                    </div>
+                    ${hasCost ? `<div class="item-cost">¥${item.cost.toLocaleString()}</div>` : ''}
+                </div>
+                <div class="item-title">${item.title}</div>
+                ${hasNotes ? `<div class="item-notes">${item.notes}</div>` : ''}
+                ${hasMap ? `
+                    <a href="${item.mapLink}" target="_blank" class="item-map-link">
+                        <span>🔍</span>搜尋地圖
+                    </a>
+                ` : ''}
+            </div>
+        `;
+        return li;
+    }
+
+    // ===========================
+    // 3. 互動邏輯 (編輯/新增/刪除) - 保持原有邏輯
+    // ===========================
+    let currentEditItemId = null;
+
+    function openEditModal(itemId) {
+        const modal = document.getElementById('editModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const btnDelete = document.getElementById('btn-delete-item');
+        
+        currentEditItemId = itemId;
+
+        if (itemId === null) {
+            // 新增模式
+            modalTitle.textContent = "新增行程";
+            btnDelete.style.display = "none";
+            // 清空表單
+            document.getElementById('edit-time').value = "09:00";
+            document.getElementById('edit-title').value = "";
+            document.getElementById('edit-category').value = "景點";
+            document.getElementById('edit-cost').value = "";
+            document.getElementById('edit-notes').value = "";
+            document.getElementById('edit-map').value = "";
+            updateMapViewBtn("");
+        } else {
+            // 編輯模式
+            modalTitle.textContent = "編輯行程";
+            btnDelete.style.display = "block";
+            const item = itineraryData[activeDayIndex].items.find(i => i.id === itemId);
+            if (!item) return;
+            // 填入表單
+            document.getElementById('edit-time').value = item.time;
+            document.getElementById('edit-title').value = item.title;
+            document.getElementById('edit-category').value = item.category;
+            document.getElementById('edit-cost').value = item.cost === 0 ? "" : item.cost;
+            document.getElementById('edit-notes').value = item.notes;
+            document.getElementById('edit-map').value = item.mapLink;
+            updateMapViewBtn(item.mapLink);
+        }
+        modal.classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('editModal').classList.remove('active');
+        currentEditItemId = null;
+    }
+
+    function saveItineraryItem() {
+        const time = document.getElementById('edit-time').value;
+        const title = document.getElementById('edit-title').value || "未命名行程";
+        const category = document.getElementById('edit-category').value;
+        const cost = parseInt(document.getElementById('edit-cost').value) || 0;
+        const notes = document.getElementById('edit-notes').value;
+        const mapLink = document.getElementById('edit-map').value;
+
+        if (currentEditItemId === null) {
+            // 新增
+            const newItem = { id: Date.now(), time, title, category, cost, notes, mapLink };
+            itineraryData[activeDayIndex].items.push(newItem);
+            // 簡單排序：新增後按時間排序 (可選)
+            itineraryData[activeDayIndex].items.sort((a, b) => a.time.localeCompare(b.time));
+        } else {
+            // 編輯
+            const itemIndex = itineraryData[activeDayIndex].items.findIndex(i => i.id === currentEditItemId);
+            if (itemIndex !== -1) {
+                itineraryData[activeDayIndex].items[itemIndex] = { id: currentEditItemId, time, title, category, cost, notes, mapLink };
+            }
+        }
+        renderCurrentDayTimeline();
+        updateGrandTotal();
+        closeModal();
+    }
+
+    function deleteCurrentItem() {
+        if (currentEditItemId !== null && confirm("確定要刪除這個行程嗎？")) {
+             const itemIndex = itineraryData[activeDayIndex].items.findIndex(i => i.id === currentEditItemId);
+             if (itemIndex !== -1) {
+                 itineraryData[activeDayIndex].items.splice(itemIndex, 1);
+                 renderCurrentDayTimeline();
+                 updateGrandTotal();
+                 closeModal();
+             }
+        }
+    }
+
+    function updateMapViewBtn(url) {
+        const btn = document.getElementById('btn-view-map');
+        if (url && url.trim() !== "") {
+            btn.href = url; btn.style.pointerEvents = "auto"; btn.style.opacity = "1";
+        } else {
+            btn.href = "#"; btn.style.pointerEvents = "none"; btn.style.opacity = "0.5";
+        }
+    }
+    document.getElementById('edit-map').addEventListener('input', (e) => updateMapViewBtn(e.target.value));
+
+    // ===========================
+    // 4. 工具函式
+    // ===========================
+    function updateGrandTotal() {
+        let total = 0;
+        itineraryData.forEach(day => {
+            day.items.forEach(item => total += item.cost);
+        });
+        document.getElementById('grand-total').textContent = total.toLocaleString();
+    }
+
+    function startClock() {
+        updateClock(); setInterval(updateClock, 1000);
+    }
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent = now.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    // 啟動
+    document.addEventListener('DOMContentLoaded', initApp);
+
+</script>
+</body>
+</html>
